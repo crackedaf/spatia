@@ -1,0 +1,40 @@
+name: Plinth
+options:
+  minimumXcodeGenVersion: "2.0.0"
+  deploymentTarget:
+    iOS: "18.0"
+configs:
+  Debug: debug
+  Release: release
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+targets:
+  Plinth:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Resources
+        excludes:
+          - Info.plist
+          - App.entitlements
+    settings:
+      base:
+        PRODUCT_NAME: Plinth
+    scheme:
+      testTargets:
+        - PlinthTests
+  PlinthTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.crackedaf.Plinth.tests
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: ""
+        CODE_SIGN_ENTITLEMENTS: ""
+    dependencies:
+      - target: Plinth
