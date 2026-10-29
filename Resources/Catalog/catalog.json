@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "products": [
+    {
+      "id": "lamp-dome",
+      "name": "Dome Table Lamp",
+      "category": "lamps",
+      "subtitle": "Steel shade · warm LED · 1.8 m cable",
+      "price": 3499,
+      "dimensions": { "width": 32, "height": 48, "depth": 32 },
+      "variants": [
+        { "id": "rust", "name": "Rust", "color": "#C2410C" },
+        { "id": "ink", "name": "Ink", "color": "#3A3A42" },
+        { "id": "sage", "name": "Sage", "color": "#6B8F71" }
+      ],
+      "modelID": "lamp-dome"
+    },
+    {
+      "id": "chair-lounge",
+      "name": "Low Lounge Chair",
+      "category": "chairs",
+      "subtitle": "Oak frame · wool cushion",
+      "price": 14900,
+      "dimensions": { "width": 72, "height": 78, "depth": 80 },
+      "variants": [
+        { "id": "moss", "name": "Moss", "color": "#4E7A5E" },
+        { "id": "sand", "name": "Sand", "color": "#CDB894" },
+        { "id": "charcoal", "name": "Charcoal", "color": "#45454C" }
+      ],
+      "modelID": "chair-lounge"
+    },
+    {
+      "id": "tote-canvas",
+      "name": "Canvas Tote",
+      "category": "bags",
+      "subtitle": "Heavy cotton canvas · inner pocket",
+      "price": 1299,
+      "dimensions": { "width": 40, "height": 38, "depth": 12 },
+      "variants": [
+        { "id": "natural", "name": "Natural", "color": "#D9C7A7" },
+        { "id": "black", "name": "Black", "color": "#2A2A2E" }
+      ],
+      "modelID": "tote-canvas"
+    },
+    {
+      "id": "planter-ceramic",
+      "name": "Ceramic Planter",
+      "category": "decor",
+      "subtitle": "Glazed stoneware · drainage hole",
+      "price": 1899,
+      "dimensions": { "width": 24, "height": 22, "depth": 24 },
+      "variants": [
+        { "id": "terracotta", "name": "Terracotta", "color": "#B45309" },
+        { "id": "cream", "name": "Cream", "color": "#E9E2D0" }
+      ],
+      "modelID": "planter-ceramic"
+    },
+    {
+      "id": "kettle-electric",
+      "name": "Electric Kettle",
+      "category": "kitchen",
+      "subtitle": "1.5 L · stainless steel",
+      "price": 2799,
+      "dimensions": { "width": 24, "height": 25, "depth": 17 },
+      "variants": [
+        { "id": "steel", "name": "Steel", "color": "#9AA5B1" },
+        { "id": "ink", "name": "Ink", "color": "#2A2A30" }
+      ],
+      "modelID": "kettle-electric"
+    },
+    {
+      "id": "stool-counter",
+      "name": "Counter Stool",
+      "category": "chairs",
+      "subtitle": "Powder-coated steel · 65 cm seat",
+      "price": 5499,
+      "dimensions": { "width": 36, "height": 65, "depth": 36 },
+      "variants": [
+        { "id": "black", "name": "Black", "color": "#1F1F24" },
+        { "id": "mustard", "name": "Mustard", "color": "#C99A2E" }
+      ],
+      "modelID": "stool-counter"
+    }
+  ]
+}
