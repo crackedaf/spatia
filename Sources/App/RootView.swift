@@ -9,8 +9,10 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                Text("Catalog")
-                    .navigationTitle("Shop")
+                CatalogView()
+                    .navigationDestination(for: Product.self) { product in
+                        Text(product.name)
+                    }
             }
             .tabItem { Label("Shop", systemImage: "house") }
             .tag(Tab.shop)
@@ -27,4 +29,5 @@ struct RootView: View {
 
 #Preview {
     RootView()
+        .environment(CatalogStore.bundled())
 }
