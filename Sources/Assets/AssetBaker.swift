@@ -1,0 +1,67 @@
+import Foundation
+
+/// Produces the poster, preview and full files for a product variant and records
+/// their measured sizes in a manifest. Results are cached on disk by variant.
+actor AssetBaker {
+    enum BakeError: Error, Equatable {
+        case noModel(String)
+    }
+
+    let root: URL
+
+    init(root: URL = AssetBaker.defaultRoot) {
+        self.root = root
+    }
+
+    static var defaultRoot: URL {
+        URL.cachesDirectory.appendingPathComponent("Assets", isDirectory: true)
+    }
+
+    func directory(modelID: String, variantID: String) -> URL {
+        root.appendingPathComponent(modelID, isDirectory: true).appendingPathComponent(variantID, isDirectory: true)
+    }
+
+    /// Returns the cached manifest, baking the files first if needed.
+    func bake(product: Product, variant: Variant) throws -> AssetManifest {
+        guard let modelID = product.modelID else { throw BakeError.noModel(product.id) }
+        let dir = directory(modelID: modelID, variantID: variant.id)
+        if let cached = try? AssetManifest.read(from: dir), cached.version == AssetManifest.currentVersion {
+            return cached
+        }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let color = UInt32(hexString: variant.color) ?? 0x16161A
+
+        var files: [AssetManifest.File] = []
+        var fullModel: ModelDescription?
+        for tier in AssetTier.allCases {
+            guard let detail = tier.detail else { continue }
+            guard let model = DemoModelFactory.make(modelID: modelID, color: color, detail: detail) else {
+                throw BakeError.noModel(modelID)
+            }
+            let url = dir.appendingPathComponent(tier.fileName)
+            try USDZExporter.export(model, to: url)
+            files.append(.init(tier: tier, fileName: tier.fileName, bytes: try Self.fileSize(url), triangles: model.triangleCount))
+            if tier == .full { fullModel = model }
+        }
+        guard let fullModel, let bounds = fullModel.bounds else { throw BakeError.noModel(modelID) }
+
+        let posterURL = dir.appendingPathComponent(AssetTier.poster.fileName)
+        try USDZExporter.renderPoster(fullModel).write(to: posterURL, options: .atomic)
+        files.insert(.init(tier: .poster, fileName: AssetTier.poster.fileName, bytes: try Self.fileSize(posterURL), triangles: nil), at: 0)
+
+        let cm = bounds.size * 100
+        let manifest = AssetManifest(
+            modelID: modelID,
+            variantID: variant.id,
+            measuredSize: Dimensions(width: Double(cm.x), height: Double(cm.y), depth: Double(cm.z)),
+            files: files
+        )
+        try manifest.write(to: dir)
+        return manifest
+    }
+
+    static func fileSize(_ url: URL) throws -> Int {
+        let values = try url.resourceValues(forKeys: [.fileSizeKey])
+        return values.fileSize ?? 0
+    }
+}
