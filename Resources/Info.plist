@@ -16,6 +16,17 @@
     <string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+      <dict>
+        <key>CFBundleURLName</key>
+        <string>dev.crackedaf.Plinth</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>plinth</string>
+        </array>
+      </dict>
+    </array>
     <key>NSCameraUsageDescription</key>
     <string>Plinth uses the camera to place products in your room and to capture products in 3D.</string>
     <key>UILaunchScreen</key>

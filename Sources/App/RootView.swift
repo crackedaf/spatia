@@ -4,11 +4,13 @@ import SwiftUI
 struct RootView: View {
     enum Tab: Hashable { case shop, sell }
 
+    @Environment(CatalogStore.self) private var catalog
     @State private var tab: Tab = .shop
+    @State private var shopPath: [Product] = []
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
+            NavigationStack(path: $shopPath) {
                 CatalogView()
                     .navigationDestination(for: Product.self) { product in
                         ProductDetailView(product: product)
@@ -23,6 +25,30 @@ struct RootView: View {
             }
             .tabItem { Label("Sell", systemImage: "camera") }
             .tag(Tab.sell)
+        }
+        .onOpenURL { url in
+            guard let link = DeepLink(url: url) else { return }
+            open(link)
+        }
+        #if DEBUG
+        // UI tests and screenshots launch straight into a screen with `-deeplink plinth://…`.
+        .task {
+            if let value = UserDefaults.standard.string(forKey: "deeplink"),
+               let url = URL(string: value), let link = DeepLink(url: url) {
+                open(link)
+            }
+        }
+        #endif
+    }
+
+    private func open(_ link: DeepLink) {
+        switch link {
+        case .product(let id):
+            guard let product = catalog.product(id: id) else { return }
+            tab = .shop
+            shopPath = [product]
+        case .sell:
+            tab = .sell
         }
     }
 }
