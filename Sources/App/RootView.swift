@@ -11,7 +11,7 @@ struct RootView: View {
             NavigationStack {
                 CatalogView()
                     .navigationDestination(for: Product.self) { product in
-                        Text(product.name)
+                        ProductDetailView(product: product)
                     }
             }
             .tabItem { Label("Shop", systemImage: "house") }

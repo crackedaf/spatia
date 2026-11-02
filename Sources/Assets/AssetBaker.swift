@@ -7,6 +7,9 @@ actor AssetBaker {
         case noModel(String)
     }
 
+    /// Shared instance backed by the caches directory.
+    static let shared = AssetBaker()
+
     let root: URL
 
     init(root: URL = AssetBaker.defaultRoot) {
