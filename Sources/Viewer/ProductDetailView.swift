@@ -1,41 +1,172 @@
 import RealityKit
 import SwiftUI
 
-/// Product page: a 3D stage on top, product details below.
+/// Product page: an interactive 3D stage on top, details and actions in a sheet below.
 struct ProductDetailView: View {
     let product: Product
 
+    @State private var variant: Variant?
     @State private var model: Entity?
     @State private var loadError: String?
 
+    private var selectedVariant: Variant? { variant ?? product.defaultVariant }
+
     var body: some View {
+        GeometryReader { proxy in
+            let stageHeight = proxy.size.height * 0.56
+            ZStack(alignment: .top) {
+                Theme.Palette.ground.ignoresSafeArea()
+                stage
+                    .frame(height: stageHeight + proxy.safeAreaInsets.top)
+                    .ignoresSafeArea(edges: .top)
+                details
+                    .padding(.top, stageHeight - Theme.Radius.sheet)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {} label: { Image(systemName: "heart") }
+                    .accessibilityLabel("Save")
+            }
+        }
+        // The bar takes the stage color so the stage reads as one dark surface up to the status bar.
+        .toolbarBackground(Theme.Palette.stage, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .task(id: selectedVariant?.id) { await load() }
+    }
+
+    // MARK: - Stage
+
+    private var stage: some View {
         ZStack {
-            Theme.Palette.stage.ignoresSafeArea()
+            Theme.Palette.stage
             ModelViewer(model: model)
             if model == nil {
                 if let loadError {
-                    Text(loadError)
+                    Label(loadError, systemImage: "exclamationmark.triangle")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Palette.onStageSecondary)
                 } else {
-                    ProgressView().tint(Theme.Palette.onStage)
+                    ProgressView()
+                        .tint(Theme.Palette.onStage)
+                        .accessibilityLabel("Loading 3D model")
+                }
+            }
+            VStack {
+                Spacer()
+                Label("Drag to rotate · Pinch to zoom", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Palette.onStage)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background(Capsule().fill(Theme.Palette.stageRaised))
+                    .padding(.bottom, Theme.Radius.sheet + Theme.Spacing.l)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    // MARK: - Details sheet
+
+    private var details: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(product.name)
+                            .font(Theme.Typography.title)
+                        Spacer()
+                        Text(product.formattedPrice)
+                            .font(.system(size: 20, weight: .semibold))
+                    }
+                    Text(product.subtitle)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.Palette.inkSecondary)
+                }
+                if product.variants.count > 1 {
+                    variantPicker
+                }
+                HStack(spacing: Theme.Spacing.s) {
+                    StatCard(label: "Width", value: "\(Dimensions.format(product.dimensions.width)) cm")
+                    StatCard(label: "Height", value: "\(Dimensions.format(product.dimensions.height)) cm")
+                    StatCard(label: "Depth", value: "\(Dimensions.format(product.dimensions.depth)) cm")
+                }
+                VStack(spacing: 10) {
+                    Button {} label: {
+                        Label("View in your space", systemImage: "arkit")
+                    }
+                    .buttonStyle(.primary)
+                    Button("Add to cart") {}
+                        .buttonStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, 22)
+            .padding(.bottom, Theme.Spacing.xxl)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet)
+                .fill(Theme.Palette.ground)
+                .ignoresSafeArea(edges: .bottom)
+        )
+        .foregroundStyle(Theme.Palette.ink)
+    }
+
+    private var variantPicker: some View {
+        HStack {
+            (Text("Color · ").foregroundStyle(Theme.Palette.inkSecondary)
+                + Text(selectedVariant?.name ?? "").fontWeight(.semibold))
+                .font(.system(size: 14))
+            Spacer()
+            HStack(spacing: Theme.Spacing.m) {
+                ForEach(product.variants) { option in
+                    SwatchButton(variant: option, isSelected: option.id == selectedVariant?.id) {
+                        variant = option
+                    }
                 }
             }
         }
-        .navigationTitle(product.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: product.id) { await load() }
     }
 
+    // MARK: - Loading
+
     private func load() async {
-        guard let variant = product.defaultVariant else { return }
+        guard let selectedVariant else { return }
+        loadError = nil
         do {
-            let manifest = try await AssetBaker.shared.bake(product: product, variant: variant)
-            let dir = await AssetBaker.shared.directory(modelID: manifest.modelID, variantID: variant.id)
+            let manifest = try await AssetBaker.shared.bake(product: product, variant: selectedVariant)
+            let dir = await AssetBaker.shared.directory(modelID: manifest.modelID, variantID: selectedVariant.id)
             guard let file = manifest.file(for: .full) else { return }
-            model = try await Entity(contentsOf: dir.appendingPathComponent(file.fileName))
+            let entity = try await Entity(contentsOf: dir.appendingPathComponent(file.fileName))
+            guard !Task.isCancelled else { return }
+            model = entity
         } catch {
             loadError = "Couldn't load the 3D model."
         }
+    }
+}
+
+/// Round color swatch with a ring when selected.
+struct SwatchButton: View {
+    let variant: Variant
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Circle()
+                .fill(Color(hex: UInt32(hexString: variant.color) ?? 0))
+                .frame(width: 32, height: 32)
+                .padding(5)
+                .overlay(Circle().strokeBorder(isSelected ? Theme.Palette.ink : .clear, lineWidth: 2))
+                .frame(width: Theme.minTapTarget, height: Theme.minTapTarget)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(variant.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
