@@ -67,6 +67,17 @@ final class AssetPipelineTests: XCTestCase {
         }
     }
 
+    /// The manifest measures the exported full model; it must agree with what the catalog promises.
+    func testMeasuredSizeMatchesTheCatalogForEveryProduct() async throws {
+        let baker = AssetBaker(root: tempRoot)
+        for product in try catalog() {
+            let measured = try await baker.bake(product: product, variant: product.variants[0]).measuredSize
+            XCTAssertEqual(measured.width, product.dimensions.width, accuracy: 0.1, product.id)
+            XCTAssertEqual(measured.height, product.dimensions.height, accuracy: 0.1, product.id)
+            XCTAssertEqual(measured.depth, product.dimensions.depth, accuracy: 0.1, product.id)
+        }
+    }
+
     func testBudgetLinesWithoutAManifestAreUnjudged() {
         let lines = BudgetLine.lines(for: nil)
         XCTAssertEqual(lines.map(\.tier), AssetTier.allCases)
