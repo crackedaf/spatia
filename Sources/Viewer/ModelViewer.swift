@@ -6,6 +6,8 @@ import SwiftUI
 /// Pass the model at true size; the viewer fits it to the frame without changing it.
 struct ModelViewer: View {
     let model: Entity?
+    /// Draw width, height and depth guides measured from the model.
+    var showsDimensions = false
 
     @State private var turntable = Turntable()
     @State private var gestureStart: Turntable?
@@ -20,6 +22,7 @@ struct ModelViewer: View {
         } update: { content in
             guard let stage = content.entities.first(where: { $0.name == Self.stageName }) else { return }
             Self.show(model, on: stage)
+            stage.findEntity(named: DimensionGuideEntity.name)?.isEnabled = showsDimensions
             stage.orientation = turntable.orientation
             stage.scale = SIMD3(repeating: turntable.zoom)
         }
@@ -66,11 +69,14 @@ struct ModelViewer: View {
         let fit = Entity()
         fit.name = fitName
         let bounds = model.visualBounds(relativeTo: nil)
-        let result = ModelFitting.fit(Bounds(min: bounds.min, max: bounds.max), targetRadius: fitRadius)
+        let trueBounds = Bounds(min: bounds.min, max: bounds.max)
+        let result = ModelFitting.fit(DimensionGuide.extent(of: trueBounds), targetRadius: fitRadius)
         fit.scale = SIMD3(repeating: result.scale)
         fit.position = result.translation
         model.removeFromParent()
         fit.addChild(model)
+        // Guides live in the model's own (true-size) space so their labels show real measurements.
+        fit.addChild(DimensionGuideEntity.make(for: trueBounds))
         stage.addChild(fit)
     }
 

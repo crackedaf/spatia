@@ -8,6 +8,7 @@ struct ProductDetailView: View {
     @State private var variant: Variant?
     @State private var model: Entity?
     @State private var loadError: String?
+    @State private var showsDimensions = true
 
     private var selectedVariant: Variant? { variant ?? product.defaultVariant }
 
@@ -26,6 +27,15 @@ struct ProductDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showsDimensions.toggle()
+                } label: {
+                    Label(showsDimensions ? "Hide size" : "Show size", systemImage: "ruler")
+                        .labelStyle(.titleAndIcon)
+                }
+                .accessibilityValue(showsDimensions ? "Showing dimensions" : "Hidden")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {} label: { Image(systemName: "heart") }
                     .accessibilityLabel("Save")
             }
@@ -43,7 +53,7 @@ struct ProductDetailView: View {
     private var stage: some View {
         ZStack {
             Theme.Palette.stage
-            ModelViewer(model: model)
+            ModelViewer(model: model, showsDimensions: showsDimensions)
             if model == nil {
                 if let loadError {
                     Label(loadError, systemImage: "exclamationmark.triangle")
