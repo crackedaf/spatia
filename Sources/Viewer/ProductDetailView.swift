@@ -6,8 +6,7 @@ struct ProductDetailView: View {
     let product: Product
 
     @State private var variant: Variant?
-    @State private var model: Entity?
-    @State private var loadError: String?
+    @State private var loader = ProgressiveModelLoader(source: LocalAssetSource(baker: .shared))
     @State private var showsDimensions = true
 
     private var selectedVariant: Variant? { variant ?? product.defaultVariant }
@@ -53,10 +52,17 @@ struct ProductDetailView: View {
     private var stage: some View {
         ZStack {
             Theme.Palette.stage
-            ModelViewer(model: model, showsDimensions: showsDimensions)
-            if model == nil {
-                if let loadError {
-                    Label(loadError, systemImage: "exclamationmark.triangle")
+            ModelViewer(model: loader.model, showsDimensions: showsDimensions && loader.loadedTier == .full)
+            if loader.model == nil {
+                if let poster = loader.poster {
+                    // The poster is a render of the full model, so it holds the stage until a model arrives.
+                    Image(uiImage: poster)
+                        .resizable()
+                        .scaledToFit()
+                        .padding(48)
+                        .accessibilityLabel("Picture of \(product.name)")
+                } else if let message = loader.errorMessage {
+                    Label(message, systemImage: "exclamationmark.triangle")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Palette.onStageSecondary)
                 } else {
@@ -67,17 +73,36 @@ struct ProductDetailView: View {
             }
             VStack {
                 Spacer()
-                Label("Drag to rotate · Pinch to zoom", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(Theme.Palette.onStage)
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .background(Capsule().fill(Theme.Palette.stageRaised))
+                stageFooter
                     .padding(.bottom, Theme.Radius.sheet + Theme.Spacing.l)
-                    .accessibilityHidden(true)
             }
         }
     }
+
+    @ViewBuilder
+    private var stageFooter: some View {
+        if loader.manifest != nil, !loader.isARReady, loader.errorMessage == nil {
+            VStack(spacing: Theme.Spacing.s) {
+                Text("Sharpening details · \(fullPercent)%")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Palette.onStage)
+                ProgressView(value: loader.progress[.full] ?? 0)
+                    .tint(Theme.Palette.onStage)
+                    .frame(width: 220)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Label("Drag to rotate · Pinch to zoom", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Theme.Palette.onStage)
+                .padding(.horizontal, 14)
+                .frame(height: 30)
+                .background(Capsule().fill(Theme.Palette.stageRaised))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var fullPercent: Int { Int(((loader.progress[.full] ?? 0) * 100).rounded()) }
 
     // MARK: - Details sheet
 
@@ -106,9 +131,13 @@ struct ProductDetailView: View {
                 }
                 VStack(spacing: 10) {
                     Button {} label: {
-                        Label("View in your space", systemImage: "arkit")
+                        Label(loader.isARReady ? "View in your space" : "Preparing AR · \(fullPercent)%", systemImage: "arkit")
                     }
-                    .buttonStyle(.primary)
+                    .buttonStyle(PrimaryButtonStyle(
+                        background: loader.isARReady ? Theme.Palette.ink : Color(hex: 0xD9D5CC),
+                        foreground: loader.isARReady ? .white : Color(hex: 0x4A4843)
+                    ))
+                    .disabled(!loader.isARReady)
                     Button("Add to cart") {}
                         .buttonStyle(.secondary)
                 }
@@ -146,17 +175,7 @@ struct ProductDetailView: View {
 
     private func load() async {
         guard let selectedVariant else { return }
-        loadError = nil
-        do {
-            let manifest = try await AssetBaker.shared.bake(product: product, variant: selectedVariant)
-            let dir = await AssetBaker.shared.directory(modelID: manifest.modelID, variantID: selectedVariant.id)
-            guard let file = manifest.file(for: .full) else { return }
-            let entity = try await Entity(contentsOf: dir.appendingPathComponent(file.fileName))
-            guard !Task.isCancelled else { return }
-            model = entity
-        } catch {
-            loadError = "Couldn't load the 3D model."
-        }
+        await loader.load(product: product, variant: selectedVariant)
     }
 }
 
