@@ -8,6 +8,8 @@ struct ProductDetailView: View {
     @State private var variant: Variant?
     @State private var loader = ProgressiveModelLoader(source: LocalAssetSource(baker: .shared))
     @State private var showsDimensions = true
+    // Read through `bool(forKey:)` so `-showsAssetDebug YES` at launch works too.
+    @State private var showsAssetDebug = UserDefaults.standard.bool(forKey: UserDefaults.showsAssetDebugKey)
 
     private var selectedVariant: Variant? { variant ?? product.defaultVariant }
 
@@ -16,9 +18,13 @@ struct ProductDetailView: View {
             let stageHeight = proxy.size.height * 0.56
             ZStack(alignment: .top) {
                 Theme.Palette.ground.ignoresSafeArea()
-                stage
+                stage(topInset: proxy.safeAreaInsets.top)
                     .frame(height: stageHeight + proxy.safeAreaInsets.top)
                     .ignoresSafeArea(edges: .top)
+                    .onTapGesture(count: 3) {
+                        showsAssetDebug.toggle()
+                        UserDefaults.standard.set(showsAssetDebug, forKey: UserDefaults.showsAssetDebugKey)
+                    }
                 details
                     .padding(.top, stageHeight - Theme.Radius.sheet)
             }
@@ -49,7 +55,8 @@ struct ProductDetailView: View {
 
     // MARK: - Stage
 
-    private var stage: some View {
+    /// - Parameter topInset: the stage runs under the navigation bar; overlays start below it.
+    private func stage(topInset: CGFloat) -> some View {
         ZStack {
             Theme.Palette.stage
             ModelViewer(model: loader.model, showsDimensions: showsDimensions && loader.loadedTier == .full)
@@ -72,6 +79,12 @@ struct ProductDetailView: View {
                 }
             }
             VStack {
+                if showsAssetDebug {
+                    AssetDebugOverlay(manifest: loader.manifest, timings: loader.timings, progress: loader.progress)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.Spacing.l)
+                        .padding(.top, topInset + Theme.Spacing.s)
+                }
                 Spacer()
                 stageFooter
                     .padding(.bottom, Theme.Radius.sheet + Theme.Spacing.l)
