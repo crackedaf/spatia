@@ -35,16 +35,31 @@ struct ProductCard: View {
     }
 }
 
-/// Placeholder art for a product until its rendered poster is available.
+/// The product's rendered poster on its category tint. Shows a symbol until the
+/// poster is ready, or for products without a 3D model.
 struct ProductThumbnail: View {
     let product: Product
+
+    @State private var poster: UIImage?
 
     var body: some View {
         ZStack {
             product.category.tint
-            Image(systemName: product.category.symbol)
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(product.variantColor)
+            if let poster {
+                Image(uiImage: poster)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(10)
+                    .transition(.opacity)
+            } else {
+                Image(systemName: product.category.symbol)
+                    .font(.system(size: 44, weight: .light))
+                    .foregroundStyle(product.variantColor.opacity(0.5))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: poster != nil)
+        .task(id: product.id) {
+            poster = await PosterCache.shared.poster(for: product)
         }
         .accessibilityHidden(true)
     }
