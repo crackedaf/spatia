@@ -8,6 +8,7 @@ struct ProductDetailView: View {
     @State private var variant: Variant?
     @State private var loader = ProgressiveModelLoader(source: LocalAssetSource(baker: .shared))
     @State private var showsDimensions = true
+    @State private var showsAR = false
     // Read through `bool(forKey:)` so `-showsAssetDebug YES` at launch works too.
     @State private var showsAssetDebug = UserDefaults.standard.bool(forKey: UserDefaults.showsAssetDebugKey)
 
@@ -51,6 +52,11 @@ struct ProductDetailView: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .task(id: selectedVariant?.id) { await load() }
+        .fullScreenCover(isPresented: $showsAR) {
+            if let model = loader.model, loader.isARReady {
+                ARPlacementView(product: product, model: model)
+            }
+        }
     }
 
     // MARK: - Stage
@@ -143,7 +149,7 @@ struct ProductDetailView: View {
                     StatCard(label: "Depth", value: "\(Dimensions.format(product.dimensions.depth)) cm")
                 }
                 VStack(spacing: 10) {
-                    Button {} label: {
+                    Button { showsAR = true } label: {
                         Label(loader.isARReady ? "View in your space" : "Preparing AR · \(fullPercent)%", systemImage: "arkit")
                     }
                     .buttonStyle(PrimaryButtonStyle(
