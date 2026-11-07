@@ -54,6 +54,7 @@ final class ProgressiveLoaderTests: XCTestCase {
         XCTAssertEqual(loader.loadedTier, .full)
         XCTAssertTrue(loader.isARReady)
         XCTAssertEqual(Set(loader.timings.keys), Set(AssetTier.allCases))
+        XCTAssertEqual(loader.fileURLs[.full]?.lastPathComponent, AssetTier.full.fileName)
         XCTAssertNil(loader.errorMessage)
     }
 

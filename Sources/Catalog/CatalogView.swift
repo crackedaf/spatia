@@ -33,7 +33,7 @@ struct CatalogView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Theme.Spacing.m) {
                         ForEach(store.visibleProducts) { product in
-                            NavigationLink(value: product) {
+                            NavigationLink(value: ProductRoute(product: product)) {
                                 ProductCard(product: product)
                             }
                             .buttonStyle(.plain)

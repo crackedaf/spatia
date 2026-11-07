@@ -6,6 +6,10 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(DeepLink(url: URL(string: "plinth://product/lamp-dome")!), .product(id: "lamp-dome"))
     }
 
+    func testProductInARLink() {
+        XCTAssertEqual(DeepLink(url: URL(string: "plinth://product/chair-lounge/ar")!), .productInAR(id: "chair-lounge"))
+    }
+
     func testSellLink() {
         XCTAssertEqual(DeepLink(url: URL(string: "plinth://sell")!), .sell)
     }
@@ -17,7 +21,7 @@ final class DeepLinkTests: XCTestCase {
     }
 
     func testRoundTrip() {
-        for link in [DeepLink.product(id: "chair-lounge"), .sell] {
+        for link in [DeepLink.product(id: "chair-lounge"), .productInAR(id: "tote-canvas"), .sell] {
             XCTAssertEqual(DeepLink(url: link.url), link)
         }
     }

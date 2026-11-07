@@ -7,6 +7,8 @@ struct ARPlacementView: View {
     let product: Product
     /// Full-detail model at true size. The view places a copy, leaving the original untouched.
     let model: Entity
+    /// The same model as a USDZ file, for the Quick Look fallback.
+    var modelURL: URL?
 
     @Environment(\.dismiss) private var dismiss
     @State private var state = ARPlacementState()
@@ -22,12 +24,7 @@ struct ARPlacementView: View {
         if Self.isSupported {
             placement
         } else {
-            ContentUnavailableView(
-                "AR isn't available",
-                systemImage: "arkit",
-                description: Text("Placing products at true size needs an iPhone or iPad with a rear camera.")
-            )
-            .overlay(alignment: .topLeading) { closeButton.padding() }
+            ARUnavailableView(product: product, modelURL: modelURL)
         }
     }
 

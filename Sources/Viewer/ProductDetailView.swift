@@ -4,6 +4,8 @@ import SwiftUI
 /// Product page: an interactive 3D stage on top, details and actions in a sheet below.
 struct ProductDetailView: View {
     let product: Product
+    /// Jump into AR as soon as the full model has loaded (from an AR deep link).
+    var opensARWhenReady = false
 
     @State private var variant: Variant?
     @State private var loader = ProgressiveModelLoader(source: LocalAssetSource(baker: .shared))
@@ -54,7 +56,7 @@ struct ProductDetailView: View {
         .task(id: selectedVariant?.id) { await load() }
         .fullScreenCover(isPresented: $showsAR) {
             if let model = loader.model, loader.isARReady {
-                ARPlacementView(product: product, model: model)
+                ARPlacementView(product: product, model: model, modelURL: loader.fileURLs[.full])
             }
         }
     }
@@ -195,6 +197,11 @@ struct ProductDetailView: View {
     private func load() async {
         guard let selectedVariant else { return }
         await loader.load(product: product, variant: selectedVariant)
+        if opensARWhenReady, loader.isARReady, !showsAR {
+            // Let the navigation push finish; a cover presented mid-transition is dropped.
+            try? await Task.sleep(for: .milliseconds(600))
+            showsAR = true
+        }
     }
 }
 

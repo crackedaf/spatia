@@ -21,6 +21,8 @@ final class ProgressiveModelLoader {
     /// Highest tier shown so far.
     private(set) var loadedTier: AssetTier?
     private(set) var progress: [AssetTier: Double] = [:]
+    /// Local files for the tiers fetched so far; AR Quick Look opens the full one.
+    private(set) var fileURLs: [AssetTier: URL] = [:]
     private(set) var timings: [AssetTier: Timing] = [:]
     private(set) var errorMessage: String?
 
@@ -55,6 +57,7 @@ final class ProgressiveModelLoader {
                     Task { @MainActor in self?.progress[tier] = value }
                 }
                 try Task.checkCancellation()
+                fileURLs[tier] = url
                 if tier == .poster {
                     poster = UIImage(contentsOfFile: url.path)
                 } else {
@@ -86,6 +89,7 @@ final class ProgressiveModelLoader {
         model = nil
         loadedTier = nil
         progress = [:]
+        fileURLs = [:]
         timings = [:]
         errorMessage = nil
     }
