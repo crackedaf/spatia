@@ -27,8 +27,7 @@ struct RootView: View {
             .tag(Tab.shop)
 
             NavigationStack {
-                Text("Capture")
-                    .navigationTitle("Sell")
+                SellerHomeView()
             }
             .tabItem { Label("Sell", systemImage: "camera") }
             .tag(Tab.sell)
