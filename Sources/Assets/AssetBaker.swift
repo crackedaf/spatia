@@ -24,23 +24,37 @@ actor AssetBaker {
         root.appendingPathComponent(modelID, isDirectory: true).appendingPathComponent(variantID, isDirectory: true)
     }
 
-    /// Returns the cached manifest, baking the files first if needed.
+    /// Returns the cached manifest for a catalog product, baking the files first if needed.
     func bake(product: Product, variant: Variant) throws -> AssetManifest {
         guard let modelID = product.modelID else { throw BakeError.noModel(product.id) }
-        let dir = directory(modelID: modelID, variantID: variant.id)
-        if let cached = try? AssetManifest.read(from: dir), cached.version == AssetManifest.currentVersion {
+        let color = UInt32(hexString: variant.color) ?? 0x16161A
+        return try bake(modelID: modelID, variantID: variant.id) { detail in
+            DemoModelFactory.make(modelID: modelID, color: color, detail: detail)
+        }
+    }
+
+    /// Bakes poster, preview and full files from any model source (demo products,
+    /// seller shapes) and records what was produced.
+    ///
+    /// - Parameter make: builds the model at a detail level, or nil if it can't.
+    func bake(
+        modelID: String,
+        variantID: String,
+        replacingCache: Bool = false,
+        make: (LevelOfDetail) throws -> ModelDescription?
+    ) throws -> AssetManifest {
+        let dir = directory(modelID: modelID, variantID: variantID)
+        if !replacingCache, let cached = try? AssetManifest.read(from: dir), cached.version == AssetManifest.currentVersion {
             return cached
         }
+        try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let color = UInt32(hexString: variant.color) ?? 0x16161A
 
         var files: [AssetManifest.File] = []
         var fullModel: ModelDescription?
         for tier in AssetTier.allCases {
             guard let detail = tier.detail else { continue }
-            guard let model = DemoModelFactory.make(modelID: modelID, color: color, detail: detail) else {
-                throw BakeError.noModel(modelID)
-            }
+            guard let model = try make(detail) else { throw BakeError.noModel(modelID) }
             let url = dir.appendingPathComponent(tier.fileName)
             try USDZExporter.export(model, to: url)
             files.append(.init(tier: tier, fileName: tier.fileName, bytes: try Self.fileSize(url), triangles: model.triangleCount))
@@ -55,7 +69,7 @@ actor AssetBaker {
         let cm = bounds.size * 100
         let manifest = AssetManifest(
             modelID: modelID,
-            variantID: variant.id,
+            variantID: variantID,
             measuredSize: Dimensions(width: Double(cm.x), height: Double(cm.y), depth: Double(cm.z)),
             files: files
         )

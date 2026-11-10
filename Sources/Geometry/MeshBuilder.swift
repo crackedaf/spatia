@@ -22,17 +22,20 @@ enum MeshBuilder {
     ///     its full radius on both the X and Z axes and bounds stay exact.
     ///   - capBottom: close the first profile point with a disc facing down.
     ///   - capTop: close the last profile point with a disc facing up.
+    ///   - sweep: angles to revolve through; less than a full turn makes a partial surface,
+    ///     e.g. the front half of a label. U runs 0 to 1 across the sweep.
     static func lathe(
         profile: [ProfilePoint],
         segments: Int,
         capBottom: Bool = false,
-        capTop: Bool = false
+        capTop: Bool = false,
+        sweep: ClosedRange<Float> = 0...(2 * .pi)
     ) -> MeshData {
         precondition(profile.count >= 2, "a lathe profile needs at least two points")
         precondition(segments >= 3, "a lathe needs at least three segments")
         var mesh = MeshData()
         let ring = (0...segments).map { j -> (cos: Float, sin: Float) in
-            let angle = Float(j) / Float(segments) * 2 * .pi
+            let angle = sweep.lowerBound + Float(j) / Float(segments) * (sweep.upperBound - sweep.lowerBound)
             return (cos(angle), sin(angle))
         }
 
