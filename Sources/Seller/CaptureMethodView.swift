@@ -70,8 +70,13 @@ struct CaptureMethodView: View {
 
     @ViewBuilder
     private var destination: some View {
-        Text("\(selection?.title ?? "") is coming next.")
-            .foregroundStyle(Theme.Palette.inkSecondary)
+        switch selection {
+        case .shapeAndPhotos:
+            ShapeCaptureView(draft: draft)
+        default:
+            Text("\(selection?.title ?? "") is coming next.")
+                .foregroundStyle(Theme.Palette.inkSecondary)
+        }
     }
 }
 

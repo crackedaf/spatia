@@ -3,6 +3,9 @@ import SwiftUI
 /// Sell tab: start a listing and see what you've published.
 struct SellerHomeView: View {
     @State private var draft = ListingDraft()
+    #if DEBUG
+    @State private var opensShapeDemo = SellerDemo.requested == "shape"
+    #endif
 
     var body: some View {
         ScrollView {
@@ -33,6 +36,11 @@ struct SellerHomeView: View {
         }
         .background(Theme.Palette.ground)
         .foregroundStyle(Theme.Palette.ink)
+        #if DEBUG
+        .navigationDestination(isPresented: $opensShapeDemo) {
+            ShapeCaptureView(draft: SellerDemo.draft)
+        }
+        #endif
     }
 }
 
