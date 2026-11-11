@@ -73,6 +73,8 @@ struct CaptureMethodView: View {
         switch selection {
         case .shapeAndPhotos:
             ShapeCaptureView(draft: draft)
+        case .objectCapture:
+            ObjectCaptureFlowView(draft: draft)
         default:
             Text("\(selection?.title ?? "") is coming next.")
                 .foregroundStyle(Theme.Palette.inkSecondary)
