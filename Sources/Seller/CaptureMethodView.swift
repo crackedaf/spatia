@@ -74,10 +74,11 @@ struct CaptureMethodView: View {
         case .shapeAndPhotos:
             ShapeCaptureView(draft: draft)
         case .objectCapture:
-            ObjectCaptureFlowView(draft: draft)
-        default:
-            Text("\(selection?.title ?? "") is coming next.")
-                .foregroundStyle(Theme.Palette.inkSecondary)
+            ObjectCaptureCoordinator(draft: draft)
+        case .uploadFile:
+            UploadModelView(draft: draft)
+        case nil:
+            EmptyView()
         }
     }
 }
