@@ -23,10 +23,46 @@ enum USDZExporter {
 
     /// Renders a three-quarter view of the model on a transparent background as PNG data.
     static func renderPoster(_ model: ModelDescription, pixels: Int = 360) throws -> Data {
-        guard let bounds = model.bounds, let device = MTLCreateSystemDefaultDevice() else {
-            throw ExportError.renderFailed
+        guard let bounds = model.bounds else { throw ExportError.renderFailed }
+        return try renderPoster(scene: scene(for: model), bounds: bounds, pixels: pixels)
+    }
+
+    /// Renders a poster for a USDZ made elsewhere (Object Capture, an upload).
+    static func renderPoster(usdzAt url: URL, pixels: Int = 360) throws -> Data {
+        let scene = try SCNScene(url: url)
+        guard let bounds = bounds(of: scene) else { throw ExportError.renderFailed }
+        return try renderPoster(scene: scene, bounds: bounds, pixels: pixels)
+    }
+
+    /// Triangles across every geometry in a USDZ.
+    static func triangleCount(usdzAt url: URL) throws -> Int {
+        var count = 0
+        try SCNScene(url: url).rootNode.enumerateHierarchy { node, _ in
+            for element in node.geometry?.elements ?? [] where element.primitiveType == .triangles {
+                count += element.primitiveCount
+            }
         }
-        let scene = scene(for: model)
+        return count
+    }
+
+    /// World-space bounds of all geometry in a scene.
+    static func bounds(of scene: SCNScene) -> Bounds? {
+        var result: Bounds?
+        scene.rootNode.enumerateHierarchy { node, _ in
+            guard node.geometry != nil else { return }
+            let (lo, hi) = node.boundingBox
+            let corners = (0..<8).map { i -> SIMD3<Float> in
+                let local = SIMD3<Float>(i & 1 == 0 ? lo.x : hi.x, i & 2 == 0 ? lo.y : hi.y, i & 4 == 0 ? lo.z : hi.z)
+                let world = node.simdWorldTransform * SIMD4(local, 1)
+                return SIMD3(world.x, world.y, world.z)
+            }
+            if let box = Bounds(points: corners) { result = result?.union(box) ?? box }
+        }
+        return result
+    }
+
+    private static func renderPoster(scene: SCNScene, bounds: Bounds, pixels: Int) throws -> Data {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw ExportError.renderFailed }
         scene.background.contents = UIColor.clear
 
         let camera = SCNCamera()

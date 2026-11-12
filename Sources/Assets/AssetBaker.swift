@@ -1,4 +1,5 @@
 import Foundation
+import RealityKit
 
 /// Produces the poster, preview and full files for a product variant and records
 /// their measured sizes in a manifest. Results are cached on disk by variant.
@@ -75,6 +76,42 @@ actor AssetBaker {
         )
         try manifest.write(to: dir)
         return manifest
+    }
+
+    /// Takes in a finished USDZ (from Object Capture or an upload) as the full tier,
+    /// renders its poster and measures it. There is no preview tier: iOS reconstructs at a
+    /// single detail level, and decimating on device is future work.
+    func ingest(modelID: String, variantID: String, usdzAt source: URL) async throws -> AssetManifest {
+        let dir = directory(modelID: modelID, variantID: variantID)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let fullURL = dir.appendingPathComponent(AssetTier.full.fileName)
+        try FileManager.default.copyItem(at: source, to: fullURL)
+        let posterURL = dir.appendingPathComponent(AssetTier.poster.fileName)
+        try USDZExporter.renderPoster(usdzAt: fullURL).write(to: posterURL, options: .atomic)
+
+        let size = try await Self.measure(fullURL).size * 100
+        let manifest = AssetManifest(
+            modelID: modelID,
+            variantID: variantID,
+            measuredSize: Dimensions(width: Double(size.x), height: Double(size.y), depth: Double(size.z)),
+            files: [
+                .init(tier: .poster, fileName: AssetTier.poster.fileName, bytes: try Self.fileSize(posterURL), triangles: nil),
+                .init(tier: .full, fileName: AssetTier.full.fileName, bytes: try Self.fileSize(fullURL), triangles: try? USDZExporter.triangleCount(usdzAt: fullURL)),
+            ]
+        )
+        try manifest.write(to: dir)
+        return manifest
+    }
+
+    /// True-size bounds as RealityKit sees them, honouring the file's units. This is the
+    /// same engine the viewer and AR use, so the measurement matches what shoppers get.
+    @MainActor
+    static func measure(_ url: URL) async throws -> Bounds {
+        let entity = try await Entity(contentsOf: url)
+        let box = entity.visualBounds(relativeTo: nil)
+        return Bounds(min: box.min, max: box.max)
     }
 
     static func fileSize(_ url: URL) throws -> Int {

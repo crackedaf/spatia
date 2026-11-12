@@ -50,7 +50,8 @@ final class ProgressiveModelLoader {
         }
         guard let manifest else { return }
 
-        for tier in AssetTier.allCases {
+        // Captured and uploaded models may not have every tier; climb through what exists.
+        for tier in AssetTier.allCases where manifest.file(for: tier) != nil {
             let started = Date()
             do {
                 let url = try await source.fetch(tier, of: manifest) { [weak self] value in

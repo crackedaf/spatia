@@ -7,12 +7,13 @@ import XCTest
 private struct FakeSource: AssetSource {
     var failing: AssetTier?
     let posterURL: URL
+    var tiers = AssetTier.allCases
 
     func manifest(for product: Product, variant: Variant) async throws -> AssetManifest {
         AssetManifest(
             modelID: "m", variantID: variant.id,
             measuredSize: Dimensions(width: 1, height: 1, depth: 1),
-            files: AssetTier.allCases.map { .init(tier: $0, fileName: $0.fileName, bytes: 100, triangles: nil) }
+            files: tiers.map { .init(tier: $0, fileName: $0.fileName, bytes: 100, triangles: nil) }
         )
     }
 
@@ -72,6 +73,18 @@ final class ProgressiveLoaderTests: XCTestCase {
         await loader.load(product: product, variant: product.variants[0])
         XCTAssertNil(loader.poster)
         XCTAssertEqual(loader.loadedTier, .full)
+    }
+
+    func testSkipsTiersTheManifestDoesNotHave() async {
+        var decoded: [AssetTier] = []
+        let loader = ProgressiveModelLoader(source: FakeSource(posterURL: posterURL, tiers: [.poster, .full])) { url in
+            decoded.append(url.lastPathComponent == AssetTier.full.fileName ? .full : .preview)
+            return Entity()
+        }
+        await loader.load(product: product, variant: product.variants[0])
+        XCTAssertEqual(decoded, [.full])
+        XCTAssertTrue(loader.isARReady)
+        XCTAssertNil(loader.errorMessage)
     }
 
     func testNeverStepsBackDownATier() {

@@ -78,6 +78,23 @@ final class AssetPipelineTests: XCTestCase {
         }
     }
 
+    /// Object Capture output and uploads arrive as one USDZ; ingest must measure it and
+    /// add a poster, without inventing a preview tier.
+    func testIngestingAFinishedUSDZ() async throws {
+        let source = tempRoot.appendingPathComponent("source.usdz")
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        let stool = try XCTUnwrap(DemoModelFactory.make(modelID: "stool-counter", color: 0x1F1F24, detail: .full))
+        try USDZExporter.export(stool, to: source)
+
+        let manifest = try await AssetBaker(root: tempRoot).ingest(modelID: "listing-x", variantID: "default", usdzAt: source)
+        XCTAssertEqual(manifest.files.map(\.tier), [.poster, .full])
+        XCTAssertNil(manifest.file(for: .preview))
+        XCTAssertEqual(manifest.measuredSize.width, 36, accuracy: 0.1)
+        XCTAssertEqual(manifest.measuredSize.height, 65, accuracy: 0.1)
+        XCTAssertEqual(manifest.file(for: .full)?.triangles, stool.triangleCount)
+        XCTAssertEqual(BudgetLine.lines(for: manifest).first { $0.tier == .preview }?.isWithinBudget, nil)
+    }
+
     func testBudgetLinesWithoutAManifestAreUnjudged() {
         let lines = BudgetLine.lines(for: nil)
         XCTAssertEqual(lines.map(\.tier), AssetTier.allCases)
