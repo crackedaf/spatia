@@ -8,7 +8,7 @@ struct ProductDetailView: View {
     var opensARWhenReady = false
 
     @State private var variant: Variant?
-    @State private var loader = ProgressiveModelLoader(source: LocalAssetSource(baker: .shared))
+    @State private var loader = ProgressiveModelLoader(source: LocalAssetSource.library)
     @State private var showsDimensions = true
     @State private var showsAR = false
     // Read through `bool(forKey:)` so `-showsAssetDebug YES` at launch works too.

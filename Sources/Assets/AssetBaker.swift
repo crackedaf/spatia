@@ -8,8 +8,23 @@ actor AssetBaker {
         case noModel(String)
     }
 
-    /// Shared instance backed by the caches directory.
+    /// Demo catalog assets. They can be rebuilt at any time, so they live in Caches.
     static let shared = AssetBaker()
+
+    /// Seller listings. These can't be rebuilt without the seller, so they live in
+    /// Application Support, which the system never purges.
+    static let listings = AssetBaker(root: URL.applicationSupportDirectory.appendingPathComponent("Listings", isDirectory: true))
+
+    /// Prefix that marks a model as a seller listing rather than a demo product.
+    static let listingPrefix = "listing-"
+
+    static func forModel(_ modelID: String) -> AssetBaker {
+        modelID.hasPrefix(listingPrefix) ? .listings : .shared
+    }
+
+    static func listingModelID(for draft: ListingDraft) -> String {
+        listingPrefix + draft.id.uuidString.lowercased()
+    }
 
     let root: URL
 

@@ -12,6 +12,9 @@ struct RootView: View {
     enum Tab: Hashable { case shop, sell }
 
     @Environment(CatalogStore.self) private var catalog
+    @Environment(AppRouter.self) private var router
+    /// Rebuilt after publishing so the seller flow starts fresh.
+    @State private var sellFlowID = UUID()
     @State private var tab: Tab = .shop
     @State private var shopPath: [ProductRoute] = []
 
@@ -29,8 +32,14 @@ struct RootView: View {
             NavigationStack {
                 SellerHomeView()
             }
+            .id(sellFlowID)
             .tabItem { Label("Sell", systemImage: "camera") }
             .tag(Tab.sell)
+        }
+        .onChange(of: router.pending) { _, link in
+            guard let link else { return }
+            router.pending = nil
+            open(link)
         }
         .onOpenURL { url in
             guard let link = DeepLink(url: url) else { return }
@@ -51,6 +60,7 @@ struct RootView: View {
         switch link {
         case .product(let id), .productInAR(let id):
             guard let product = catalog.product(id: id) else { return }
+            if tab == .sell { sellFlowID = UUID() }
             tab = .shop
             shopPath = [ProductRoute(product: product, opensAR: link == .productInAR(id: id))]
         case .sell:
@@ -62,4 +72,5 @@ struct RootView: View {
 #Preview {
     RootView()
         .environment(CatalogStore.bundled())
+        .environment(AppRouter())
 }

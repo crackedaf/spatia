@@ -61,18 +61,31 @@ enum NetworkProfile: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-/// Serves files the `AssetBaker` produced, optionally throttled by a `NetworkProfile`.
+/// Serves files the `AssetBaker`s produced, optionally throttled by a `NetworkProfile`.
 struct LocalAssetSource: AssetSource {
-    let baker: AssetBaker
+    /// Picks the baker that holds a model's files.
+    let bakerFor: @Sendable (String) -> AssetBaker
     var network: @Sendable () -> NetworkProfile = { NetworkProfile.current }
 
+    init(baker: AssetBaker, network: @escaping @Sendable () -> NetworkProfile = { NetworkProfile.current }) {
+        self.bakerFor = { _ in baker }
+        self.network = network
+    }
+
+    /// Demo products from the cache, seller listings from Application Support.
+    static let library = LocalAssetSource(bakerFor: { AssetBaker.forModel($0) })
+
+    init(bakerFor: @escaping @Sendable (String) -> AssetBaker) {
+        self.bakerFor = bakerFor
+    }
+
     func manifest(for product: Product, variant: Variant) async throws -> AssetManifest {
-        try await baker.bake(product: product, variant: variant)
+        try await bakerFor(product.modelID ?? product.id).bake(product: product, variant: variant)
     }
 
     func fetch(_ tier: AssetTier, of manifest: AssetManifest, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         guard let file = manifest.file(for: tier) else { throw AssetSourceError.missingTier(tier) }
-        let url = await baker.directory(modelID: manifest.modelID, variantID: manifest.variantID)
+        let url = await bakerFor(manifest.modelID).directory(modelID: manifest.modelID, variantID: manifest.variantID)
             .appendingPathComponent(file.fileName)
         let duration = network().transferTime(bytes: file.bytes)
         if duration > 0 {
