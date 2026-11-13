@@ -29,6 +29,10 @@ struct ReconstructionView: View {
             case .done(let manifest):
                 Label("Model ready · \(manifest.measuredSize.formatted)", systemImage: "checkmark.circle.fill")
                     .font(Theme.Typography.headline)
+                NavigationLink("Review & publish") {
+                    SellerReviewView(draft: draft, manifest: manifest)
+                }
+                .buttonStyle(.primary)
             case .failed(let message):
                 ContentUnavailableView("Couldn't build the model", systemImage: "exclamationmark.triangle", description: Text(message))
             }
@@ -49,8 +53,8 @@ struct ReconstructionView: View {
                 Task { @MainActor in progress = value }
             }
             phase = .preparing
-            let manifest = try await AssetBaker.shared.ingest(
-                modelID: "listing-\(draft.id.uuidString.lowercased())", variantID: "default", usdzAt: output
+            let manifest = try await AssetBaker.listings.ingest(
+                modelID: AssetBaker.listingModelID(for: draft), variantID: "default", usdzAt: output
             )
             phase = .done(manifest)
             onFinished(manifest)

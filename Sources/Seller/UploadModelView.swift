@@ -27,12 +27,18 @@ struct UploadModelView: View {
                     .foregroundStyle(Theme.Palette.accent)
             }
             Spacer()
+            if let manifest {
+                NavigationLink("Review & publish") {
+                    SellerReviewView(draft: draft, manifest: manifest)
+                }
+                .buttonStyle(.primary)
+            }
             Button {
                 isImporting = true
             } label: {
-                if isWorking { ProgressView().tint(.white) } else { Text("Choose file") }
+                if isWorking { ProgressView() } else { Text(manifest == nil ? "Choose file" : "Choose another file") }
             }
-            .buttonStyle(.primary)
+            .buttonStyle(manifest == nil ? PrimaryButtonStyle() : PrimaryButtonStyle(background: Theme.Palette.surfaceMuted, foreground: Theme.Palette.ink))
             .disabled(isWorking)
         }
         .padding(Theme.Spacing.xl)
@@ -52,8 +58,8 @@ struct UploadModelView: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let result = try await AssetBaker.shared.ingest(
-                modelID: "listing-\(draft.id.uuidString.lowercased())", variantID: "default", usdzAt: url
+            let result = try await AssetBaker.listings.ingest(
+                modelID: AssetBaker.listingModelID(for: draft), variantID: "default", usdzAt: url
             )
             manifest = result
             onFinished(result)

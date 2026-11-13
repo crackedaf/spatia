@@ -2,9 +2,11 @@ import SwiftUI
 
 /// Sell tab: start a listing and see what you've published.
 struct SellerHomeView: View {
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(AppRouter.self) private var router
     @State private var draft = ListingDraft()
     #if DEBUG
-    @State private var opensShapeDemo = SellerDemo.requested == "shape"
+    @State private var opensShapeDemo = ["shape", "review"].contains(SellerDemo.requested ?? "")
     #endif
 
     var body: some View {
@@ -27,9 +29,33 @@ struct SellerHomeView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     Text("Your listings")
                         .font(Theme.Typography.headline)
-                    Text("Nothing published yet.")
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.Palette.inkSecondary)
+                    if catalog.published.isEmpty {
+                        Text("Nothing published yet.")
+                            .font(Theme.Typography.body)
+                            .foregroundStyle(Theme.Palette.inkSecondary)
+                    }
+                    ForEach(catalog.published) { product in
+                        Button {
+                            router.open(.product(id: product.id))
+                        } label: {
+                            HStack(spacing: Theme.Spacing.m) {
+                                ProductThumbnail(product: product)
+                                    .frame(width: 56, height: 56)
+                                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(product.name).font(.system(size: 15, weight: .semibold))
+                                    Text("\(product.dimensions.formatted) · \(product.formattedPrice)")
+                                        .font(Theme.Typography.caption)
+                                        .foregroundStyle(Theme.Palette.inkSecondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Theme.Palette.inkSecondary)
+                            }
+                            .padding(10)
+                            .background(Theme.Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .padding(Theme.Spacing.xl)

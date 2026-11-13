@@ -15,6 +15,7 @@ struct ShapeCaptureView: View {
     @State private var builtManifest: AssetManifest?
     @State private var errorMessage: String?
     @State private var cameraSlot: PhotoSlot?
+    @State private var showsReview = false
 
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
@@ -50,13 +51,19 @@ struct ShapeCaptureView: View {
             .padding(.bottom, 80)
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                Task { await build() }
-            } label: {
-                if isBuilding { ProgressView().tint(.white) } else { Text("Build 3D model") }
+            Group {
+                if builtManifest != nil {
+                    Button("Review & publish") { showsReview = true }
+                } else {
+                    Button {
+                        Task { await build() }
+                    } label: {
+                        if isBuilding { ProgressView().tint(.white) } else { Text("Build 3D model") }
+                    }
+                    .disabled(!canBuild || isBuilding)
+                }
             }
             .buttonStyle(.primary)
-            .disabled(!canBuild || isBuilding)
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.bottom, Theme.Spacing.s)
         }
@@ -66,13 +73,22 @@ struct ShapeCaptureView: View {
         .navigationTitle("Shape + photos")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: PreviewKey(spec: spec, photoCount: photos.count, photoBytes: photos.values.reduce(0) { $0 + $1.count })) {
+            builtManifest = nil
             await refreshPreview()
         }
+        .navigationDestination(isPresented: $showsReview) {
+            if let builtManifest {
+                SellerReviewView(draft: draft, manifest: builtManifest)
+            }
+        }
         #if DEBUG
-        .onAppear {
-            if SellerDemo.requested == "shape", photos.isEmpty {
-                spec = ShapeSpec(kind: .box, width: 10, height: 14, depth: 10)
-                photos = SellerDemo.photos(for: spec)
+        .task {
+            guard let demo = SellerDemo.requested, ["shape", "review"].contains(demo), photos.isEmpty else { return }
+            spec = ShapeSpec(kind: .box, width: 10, height: 14, depth: 10)
+            photos = SellerDemo.photos(for: spec)
+            if demo == "review" {
+                await build()
+                showsReview = builtManifest != nil
             }
         }
         #endif
@@ -157,8 +173,8 @@ struct ShapeCaptureView: View {
         let preview = textures(for: .preview), full = textures(for: .full)
         let spec = spec
         do {
-            let manifest = try await AssetBaker.shared.bake(
-                modelID: "listing-\(draft.id.uuidString.lowercased())", variantID: "default", replacingCache: true
+            let manifest = try await AssetBaker.listings.bake(
+                modelID: AssetBaker.listingModelID(for: draft), variantID: "default", replacingCache: true
             ) { detail in
                 let (photos, fill) = detail == .full ? full : preview
                 return ShapeModelBuilder.make(spec, photos: photos, fillColor: fill, detail: detail)
