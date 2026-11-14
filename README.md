@@ -11,6 +11,7 @@ streamable USDZ files with a measured size and a size budget.
   <img src="docs/screenshots/1-catalog.jpg" width="180" alt="Catalog">
   <img src="docs/screenshots/2-product-dimensions.jpg" width="180" alt="Product page with measured dimension guides">
   <img src="docs/screenshots/3-debug-overlay.jpg" width="180" alt="Debug overlay with measured tier sizes">
+  <img src="docs/screenshots/4-ar-fallback.jpg" width="180" alt="AR fallback on devices without world tracking">
   <img src="docs/screenshots/5-shape-capture.jpg" width="180" alt="Shape + photos capture">
   <img src="docs/screenshots/6-review.jpg" width="180" alt="Seller review with budgets">
 </p>
@@ -51,8 +52,8 @@ app (one variant each):
 
 Budgets are poster ≤ 60 KB, preview ≤ 150 KB, full ≤ 1.5 MB. A test bakes every demo
 product and fails if any file goes over, and another fails if any model's measured size
-drifts from the catalog by more than a millimetre. A textured seller box (six 1024 px
-photos) came out at 269 KB for the full tier.
+drifts from the catalog by more than a millimetre. A textured seller box built from six
+600 px generated label images came out at 269 KB for the full tier; real photos will differ.
 
 The demo products are deliberately simple geometry, so these numbers say more about
 the pipeline than about real scanned products. Object Capture output will be larger.
