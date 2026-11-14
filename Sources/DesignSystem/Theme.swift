@@ -41,14 +41,16 @@ enum Theme {
         static let xxl: CGFloat = 24
     }
 
+    /// Built on text styles so every token follows the reader's Dynamic Type size.
+    /// At the default size they match the canvas: 28/22/17/15/13/12/11 pt.
     enum Typography {
-        static let display = Font.system(size: 26, weight: .bold, design: .default)
-        static let title = Font.system(size: 22, weight: .semibold)
-        static let headline = Font.system(size: 16, weight: .semibold)
-        static let body = Font.system(size: 15)
-        static let caption = Font.system(size: 13)
-        static let micro = Font.system(size: 12, weight: .semibold)
-        static let mono = Font.system(size: 11, weight: .medium, design: .monospaced)
+        static let display = Font.system(.title, weight: .bold)
+        static let title = Font.system(.title2, weight: .semibold)
+        static let headline = Font.system(.headline)
+        static let body = Font.system(.subheadline)
+        static let caption = Font.system(.footnote)
+        static let micro = Font.system(.caption, weight: .semibold)
+        static let mono = Font.system(.caption2, design: .monospaced, weight: .medium)
     }
 
     /// Minimum tap target from the Human Interface Guidelines.
