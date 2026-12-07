@@ -128,8 +128,11 @@ struct ARSceneView: UIViewRepresentable {
         }
 
         nonisolated func sessionInterruptionEnded(_ session: ARSession) {
-            // ARKit resumes by itself and finds its place again; tracking updates follow.
-            MainActor.assumeIsolated { parent.onTrackingChange(.relocalizing) }
+            // ARKit resumes by itself and relocalizes if it needs to. Tracking changes after
+            // this arrive through the callback above. A short interruption may bring none, so
+            // start from the state ARKit has now.
+            let status = session.currentFrame.map { ARTrackingStatus($0.camera.trackingState) } ?? .relocalizing
+            MainActor.assumeIsolated { parent.onTrackingChange(status) }
         }
 
         /// Keeps the product where it was placed after an interruption, instead of tracking

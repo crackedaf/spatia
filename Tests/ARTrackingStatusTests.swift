@@ -43,4 +43,10 @@ final class ARTrackingStatusTests: XCTestCase {
         XCTAssertTrue(ARTrackingStatus.excessiveMotion.showsProduct)
         XCTAssertTrue(ARTrackingStatus.insufficientFeatures.showsProduct)
     }
+
+    func testOffersPlaceAgainOnlyWhileRelocalizing() {
+        XCTAssertTrue(ARTrackingStatus.relocalizing.offersPlaceAgain)
+        let others: [ARTrackingStatus] = [.starting, .normal, .initializing, .excessiveMotion, .insufficientFeatures, .interrupted]
+        XCTAssertFalse(others.contains { $0.offersPlaceAgain })
+    }
 }

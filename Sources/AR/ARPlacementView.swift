@@ -78,7 +78,20 @@ struct ARPlacementView: View {
             if let failure {
                 failureCard(failure)
             } else if let guidance = tracking.guidance(isPlaced: isPlaced) {
-                hint(guidance)
+                VStack(spacing: Theme.Spacing.m) {
+                    hint(guidance)
+                    if tracking.offersPlaceAgain {
+                        Button(action: restart) {
+                            Text("Place again")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Theme.Palette.ink)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: Theme.minTapTarget)
+                                .background(Capsule().fill(Theme.Palette.onStage))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }

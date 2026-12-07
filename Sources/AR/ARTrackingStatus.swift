@@ -55,6 +55,10 @@ enum ARTrackingStatus: Equatable {
         }
     }
 
+    /// Whether to offer placing the product again. Relocalizing can fail for good, for
+    /// example after walking to another room, and the product stays hidden until it ends.
+    var offersPlaceAgain: Bool { self == .relocalizing }
+
     /// Whether the placed product is drawn. Hidden while the phone's position is unknown,
     /// so the product never shows up floating in the wrong place.
     var showsProduct: Bool {
