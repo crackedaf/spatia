@@ -67,8 +67,13 @@ struct ProductDetailView: View {
     private func stage(topInset: CGFloat) -> some View {
         ZStack {
             Theme.Palette.stage
-            ModelViewer(model: loader.model, showsDimensions: showsDimensions && loader.loadedTier == .full)
-            if loader.model == nil {
+            // A RealityView left alive under the AR cover stops the AR view from drawing the
+            // camera feed: the room renders black behind the product. So the viewer leaves
+            // while AR is open and the poster holds its place.
+            if !showsAR {
+                ModelViewer(model: loader.model, showsDimensions: showsDimensions && loader.loadedTier == .full)
+            }
+            if loader.model == nil || showsAR {
                 if let poster = loader.poster {
                     // The poster is a render of the full model, so it holds the stage until a model arrives.
                     Image(uiImage: poster)
