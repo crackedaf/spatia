@@ -66,6 +66,15 @@ unlocking, the badge shows the current scale, and re-locking snaps back to 100%,
 scaled product is never mistaken for its real size. The Quick Look fallback sets
 `allowsContentScaling = false` for the same reason.
 
+**AR draws on ARView, and the viewer steps aside.** A RealityView left alive under the AR
+cover stops the AR view from drawing the camera feed, so the room renders black behind the
+product. The product page drops its viewer while AR is open and shows the poster in its
+place. AR uses `ARView` with its own `ARWorldTrackingConfiguration`. That configuration
+sets the camera feed as the background and turns on environment texturing, the LiDAR scene
+mesh, and people occlusion where the device supports them. It also reports tracking state
+and interruptions, which `ARTrackingStatus` turns into guidance. RealityView on iOS
+exposes none of these.
+
 **Where files live.** Demo assets can be rebuilt, so they live in Caches. Seller listings
 can't, so they live in Application Support. `AssetBaker.forModel` routes by model ID.
 
@@ -78,7 +87,8 @@ Unit tests run in the iOS Simulator and cover:
   exported USDZ files load in RealityKit at the same size
 - the pipeline: tiers, manifests, caching, ingesting finished USDZ files, budgets
 - streaming: tier order, failure handling, missing tiers, throttled progress
-- interaction state: turntable limits, AR scale lock, capture passes and hints
+- interaction state: turntable limits, AR scale lock, AR tracking guidance, capture passes
+  and hints
 - seller flow: method availability per device, drafts, publishing and persistence
 
 AR placement and Object Capture need a real device. Their logic lives in small types

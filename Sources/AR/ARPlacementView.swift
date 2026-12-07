@@ -1,8 +1,9 @@
 import ARKit
+import AVFoundation
 import RealityKit
 import SwiftUI
 
-/// Places a product on a real horizontal surface at its true size.
+/// Places a product on a real horizontal surface at its true size, over the live camera.
 struct ARPlacementView: View {
     let product: Product
     /// Full-detail model at true size. The view places a copy, leaving the original untouched.
@@ -11,55 +12,90 @@ struct ARPlacementView: View {
     var modelURL: URL?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var state = ARPlacementState()
     @State private var isPlaced = false
     @State private var showsDimensions = true
     @State private var pinchStart: Float?
     @State private var dragStartYaw: Float?
-    @State private var subscriptions = SubscriptionBag()
+    @State private var cameraAccess = AVCaptureDevice.authorizationStatus(for: .video)
+    @State private var tracking = ARTrackingStatus.starting
+    @State private var failure: String?
+    @State private var restartCount = 0
 
     static var isSupported: Bool { ARWorldTrackingConfiguration.isSupported }
 
     var body: some View {
-        if Self.isSupported {
-            placement
-        } else {
+        content
+            .onChange(of: scenePhase) { _, phase in
+                // Pick up a camera permission changed in Settings.
+                if phase == .active {
+                    cameraAccess = AVCaptureDevice.authorizationStatus(for: .video)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if !Self.isSupported {
             ARUnavailableView(product: product, modelURL: modelURL)
+        } else {
+            switch cameraAccess {
+            case .authorized:
+                placement
+            case .notDetermined:
+                // Ask before AR starts, so a refusal lands on a clear message, not a black screen.
+                Theme.Palette.stage
+                    .ignoresSafeArea()
+                    .task {
+                        _ = await AVCaptureDevice.requestAccess(for: .video)
+                        cameraAccess = AVCaptureDevice.authorizationStatus(for: .video)
+                    }
+            case .restricted:
+                ARUnavailableView(product: product, modelURL: modelURL, reason: .cameraRestricted)
+            default:
+                ARUnavailableView(product: product, modelURL: modelURL, reason: .cameraDenied)
+            }
         }
     }
 
     private var placement: some View {
-        RealityView { content in
-            content.camera = .spatialTracking
-            let anchor = AnchorEntity(.plane(.horizontal, classification: .any, minimumBounds: [0.2, 0.2]))
-            let holder = Entity()
-            holder.name = Self.holderName
-            // Bounds in the model's own space are its true size, whatever the viewer did to it.
-            let bounds = model.visualBounds(relativeTo: model)
-            holder.addChild(model.clone(recursive: true))
-            holder.addChild(DimensionGuideEntity.make(for: Bounds(min: bounds.min, max: bounds.max)))
-            anchor.addChild(holder)
-            content.add(anchor)
-            subscriptions.items.append(
-                content.subscribe(to: SceneEvents.AnchoredStateChanged.self, on: anchor) { event in
-                    isPlaced = event.isAnchored
-                }
-            )
-        } update: { content in
-            guard let holder = content.entities.first?.findEntity(named: Self.holderName) else { return }
-            holder.scale = SIMD3(repeating: state.scale)
-            holder.orientation = simd_quatf(angle: state.yaw, axis: [0, 1, 0])
-            holder.findEntity(named: DimensionGuideEntity.name)?.isEnabled = showsDimensions
-        }
+        ARSceneView(
+            model: model,
+            state: state,
+            showsDimensions: showsDimensions,
+            showsProduct: tracking.showsProduct,
+            restartCount: restartCount,
+            onPlacedChange: { isPlaced = $0 },
+            onTrackingChange: { tracking = $0 },
+            onFailure: handle
+        )
         .gesture(rotate.simultaneously(with: pinch))
         .ignoresSafeArea()
         .overlay(alignment: .top) { topBar }
         .overlay(alignment: .bottom) { controls }
         .overlay {
-            if !isPlaced {
-                hint("Move your phone slowly to find the floor or a table.")
+            if let failure {
+                failureCard(failure)
+            } else if let guidance = tracking.guidance(isPlaced: isPlaced) {
+                hint(guidance)
             }
         }
+    }
+
+    private func handle(_ error: Error) {
+        if (error as? ARError)?.code == .cameraUnauthorized {
+            cameraAccess = .denied
+        } else {
+            failure = error.localizedDescription
+        }
+    }
+
+    private func restart() {
+        failure = nil
+        isPlaced = false
+        tracking = .starting
+        restartCount += 1
     }
 
     // MARK: - Gestures
@@ -156,10 +192,19 @@ struct ARPlacementView: View {
             .padding(.horizontal, 40)
     }
 
-    private static let holderName = "ar-holder"
-}
-
-/// Keeps RealityKit event subscriptions alive for the lifetime of a view.
-final class SubscriptionBag {
-    var items: [EventSubscription] = []
+    private func failureCard(_ message: String) -> some View {
+        VStack(spacing: Theme.Spacing.m) {
+            Text("AR stopped")
+                .font(.system(size: 17, weight: .semibold))
+            Text(message)
+                .font(.system(size: 15))
+                .multilineTextAlignment(.center)
+            Button("Try again", action: restart)
+                .buttonStyle(PrimaryButtonStyle(background: Theme.Palette.onStage, foreground: Theme.Palette.ink))
+        }
+        .foregroundStyle(.white)
+        .padding(Theme.Spacing.l)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Theme.Palette.ink.opacity(0.92)))
+        .padding(.horizontal, 40)
+    }
 }
