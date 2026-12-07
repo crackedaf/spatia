@@ -1,13 +1,13 @@
 import Foundation
 
-/// Links into the app, e.g. `plinth://product/lamp-dome` from a shared product.
+/// Links into the app, e.g. `spatia://product/lamp-dome` from a shared product.
 enum DeepLink: Equatable {
     case product(id: String)
     /// Opens the product and goes straight into AR once its full model is ready.
     case productInAR(id: String)
     case sell
 
-    static let scheme = "plinth"
+    static let scheme = "spatia"
 
     init?(url: URL) {
         guard url.scheme?.lowercased() == Self.scheme else { return nil }

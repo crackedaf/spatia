@@ -1,6 +1,6 @@
 import Foundation
 
-/// The scan passes Plinth asks for. Object Capture reconstructs best from a ring of shots
+/// The scan passes Spatia asks for. Object Capture reconstructs best from a ring of shots
 /// at eye level, a second ring from above and, when the product can be turned over, a
 /// third ring with it flipped so the underside is covered.
 struct CapturePasses: Equatable {

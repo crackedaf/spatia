@@ -15,7 +15,7 @@ struct UploadModelView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             Text("Upload a USDZ")
                 .font(Theme.Typography.title)
-            Text("Export from your 3D tool in real-world units. Plinth measures the file, so shoppers see it at the size it really is.")
+            Text("Export from your 3D tool in real-world units. Spatia measures the file, so shoppers see it at the size it really is.")
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.Palette.inkSecondary)
             if let manifest {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PlinthApp: App {
+struct SpatiaApp: App {
     @State private var catalog = CatalogStore.bundled()
     @State private var router = AppRouter()
 

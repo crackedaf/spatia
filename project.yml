@@ -1,4 +1,4 @@
-name: Plinth
+name: Spatia
 options:
   minimumXcodeGenVersion: "2.0.0"
   deploymentTarget:
@@ -10,7 +10,7 @@ configFiles:
   Debug: Config/Debug.xcconfig
   Release: Config/Release.xcconfig
 targets:
-  Plinth:
+  Spatia:
     type: application
     platform: iOS
     sources:
@@ -21,20 +21,20 @@ targets:
           - App.entitlements
     settings:
       base:
-        PRODUCT_NAME: Plinth
+        PRODUCT_NAME: Spatia
     scheme:
       testTargets:
-        - PlinthTests
-  PlinthTests:
+        - SpatiaTests
+  SpatiaTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - Tests
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.crackedaf.Plinth.tests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.crackedaf.Spatia.tests
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: ""
         CODE_SIGN_ENTITLEMENTS: ""
     dependencies:
-      - target: Plinth
+      - target: Spatia

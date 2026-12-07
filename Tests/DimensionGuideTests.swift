@@ -1,6 +1,6 @@
 import XCTest
 import simd
-@testable import Plinth
+@testable import Spatia
 
 final class DimensionGuideTests: XCTestCase {
     private let lamp = Bounds(min: [-0.16, 0, -0.16], max: [0.16, 0.48, 0.16])

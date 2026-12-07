@@ -1,5 +1,5 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 final class ARPlacementStateTests: XCTestCase {
     func testStartsLockedAtTrueSize() {

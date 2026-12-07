@@ -46,7 +46,7 @@ struct RootView: View {
             open(link)
         }
         #if DEBUG
-        // UI tests and screenshots launch straight into a screen with `-deeplink plinth://…`.
+        // UI tests and screenshots launch straight into a screen with `-deeplink spatia://…`.
         .task {
             if let value = UserDefaults.standard.string(forKey: "deeplink"),
                let url = URL(string: value), let link = DeepLink(url: url) {

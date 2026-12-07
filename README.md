@@ -1,8 +1,8 @@
-# Plinth
+# Spatia
 
 See a product at its true size before you buy it.
 
-Plinth is an iOS app for shopping in 3D. Shoppers turn a product around, see its real
+Spatia is an iOS app for shopping in 3D. Shoppers turn a product around, see its real
 dimensions, and place it in their room with AR at exactly the size it is. Sellers
 capture products with their phone, and the app turns each capture into small,
 streamable USDZ files with a measured size and a size budget.
@@ -25,8 +25,8 @@ streamable USDZ files with a measured size and a size budget.
 - Watch the model stream in: a poster image first, then a light preview, then full detail.
 - Place the product on a real table or floor at true size. Scale is locked at 100%
   by default; unlocking shows the scale, and re-locking snaps back.
-- Fall back to AR Quick Look (with scaling disabled) where Plinth's own AR can't run.
-- Open products from links: `plinth://product/<id>` and `plinth://product/<id>/ar`.
+- Fall back to AR Quick Look (with scaling disabled) where Spatia's own AR can't run.
+- Open products from links: `spatia://product/<id>` and `spatia://product/<id>/ar`.
 
 **Sellers**
 - **Shape + photos**: pick a box or cylinder, type its size, add a photo per side.
@@ -38,7 +38,7 @@ streamable USDZ files with a measured size and a size budget.
 
 ## Measured, not estimated
 
-Every size Plinth shows is measured from a real file. The demo catalog, as built by the
+Every size Spatia shows is measured from a real file. The demo catalog, as built by the
 app (one variant each):
 
 | Product | Poster | Preview | Full | Full triangles | Measured size |
@@ -86,7 +86,7 @@ The Xcode project is generated with [XcodeGen](https://github.com/yonaskolb/Xcod
 
 ```sh
 xcodegen generate
-xcodebuild test -project Plinth.xcodeproj -scheme Plinth \
+xcodebuild test -project Spatia.xcodeproj -scheme Spatia \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
@@ -106,7 +106,7 @@ pipeline, progressive loading, AR scale locking, capture guidance and publishing
 
 Debug builds accept launch arguments for screenshots and UI tests:
 
-- `-deeplink plinth://product/lamp-dome` opens a screen directly.
+- `-deeplink spatia://product/lamp-dome` opens a screen directly.
 - `-showsAssetDebug YES` shows the asset overlay (or triple-tap the 3D stage).
 - `-networkProfile slow3G` simulates a slow connection (`instant`, `fast4G`, `slow3G`).
 - `-sellerDemo shape` or `-sellerDemo review` opens the seller flow with labelled demo photos.

@@ -1,7 +1,7 @@
 import RealityKit
 import UIKit
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 /// Serves a fake manifest; can be told to fail a tier.
 private struct FakeSource: AssetSource {

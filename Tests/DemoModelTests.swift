@@ -1,5 +1,5 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 /// The promise of the app is true size, so every demo model must match its catalog dimensions.
 final class DemoModelTests: XCTestCase {

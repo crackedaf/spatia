@@ -1,5 +1,5 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 final class CatalogStoreTests: XCTestCase {
     private func makeStore() throws -> CatalogStore {

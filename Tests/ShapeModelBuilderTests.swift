@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 import simd
-@testable import Plinth
+@testable import Spatia
 
 final class ShapeModelBuilderTests: XCTestCase {
     private func photo(_ color: UIColor, size: CGSize = CGSize(width: 40, height: 20)) -> Data {

@@ -51,7 +51,7 @@ struct CatalogView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("plinth")
+                Text("spatia")
                     .font(.system(size: 26, weight: .bold))
                     .kerning(-0.5)
                 Text("See it at true size before you buy")

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 final class CatalogTests: XCTestCase {
     private var appBundle: Bundle { Bundle(for: AppBundleToken.self) }

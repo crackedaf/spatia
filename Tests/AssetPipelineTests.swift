@@ -1,6 +1,6 @@
 import XCTest
 import RealityKit
-@testable import Plinth
+@testable import Spatia
 
 final class AssetPipelineTests: XCTestCase {
     private var tempRoot: URL!

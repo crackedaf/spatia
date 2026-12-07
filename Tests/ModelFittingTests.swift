@@ -1,6 +1,6 @@
 import XCTest
 import simd
-@testable import Plinth
+@testable import Spatia
 
 final class ModelFittingTests: XCTestCase {
     func testFitCentresTheModel() {

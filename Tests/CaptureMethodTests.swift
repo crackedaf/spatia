@@ -1,5 +1,5 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
 final class CaptureMethodTests: XCTestCase {
     private let lidarPhone = DeviceCapabilities(hasCamera: true, supportsObjectCapture: true)

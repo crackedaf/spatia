@@ -1,7 +1,7 @@
 import XCTest
-@testable import Plinth
+@testable import Spatia
 
-final class PlinthTests: XCTestCase {
+final class SpatiaTests: XCTestCase {
     func testBundleIdentifier() {
         XCTAssertNotNil(Bundle(for: Self.self).bundleIdentifier)
     }

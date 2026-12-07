@@ -1,6 +1,6 @@
 import XCTest
 import simd
-@testable import Plinth
+@testable import Spatia
 
 final class MeshBuilderTests: XCTestCase {
     /// Every non-degenerate triangle's geometric normal must agree with its vertex normals,

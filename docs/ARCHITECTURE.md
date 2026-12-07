@@ -1,6 +1,6 @@
 # Architecture
 
-Plinth's promise is "true size". Most of the design follows from making that promise
+Spatia's promise is "true size". Most of the design follows from making that promise
 checkable: sizes are measured from files, never typed into a label, and tests fail
 when a model and its listing disagree.
 
