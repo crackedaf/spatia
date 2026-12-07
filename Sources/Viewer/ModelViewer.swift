@@ -13,26 +13,14 @@ struct ModelViewer: View {
     @State private var gestureStart: Turntable?
 
     var body: some View {
-        RealityView { content in
-            let stage = Entity()
-            stage.name = Self.stageName
-            content.add(stage)
-            content.add(Self.makeCamera())
-            content.add(Self.makeKeyLight())
-        } update: { content in
-            guard let stage = content.entities.first(where: { $0.name == Self.stageName }) else { return }
-            Self.show(model, on: stage)
-            stage.findEntity(named: DimensionGuideEntity.name)?.isEnabled = showsDimensions
-            stage.orientation = turntable.orientation
-            stage.scale = SIMD3(repeating: turntable.zoom)
-        }
-        .gesture(drag.simultaneously(with: pinch))
-        .accessibilityElement()
-        .accessibilityLabel("3D model")
-        .accessibilityHint("Drag to rotate, pinch to zoom")
-        .accessibilityAdjustableAction { direction in
-            turntable.yaw += direction == .increment ? 0.4 : -0.4
-        }
+        StageView(model: model, showsDimensions: showsDimensions, turntable: turntable)
+            .gesture(drag.simultaneously(with: pinch))
+            .accessibilityElement()
+            .accessibilityLabel("3D model")
+            .accessibilityHint("Drag to rotate, pinch to zoom")
+            .accessibilityAdjustableAction { direction in
+                turntable.yaw += direction == .increment ? 0.4 : -0.4
+            }
     }
 
     private var drag: some Gesture {
@@ -55,7 +43,6 @@ struct ModelViewer: View {
             .onEnded { _ in gestureStart = nil }
     }
 
-    private static let stageName = "stage"
     private static let fitName = "fit"
 
     /// Replaces whatever is on the stage with `model`, fitted to the view.
@@ -86,7 +73,7 @@ struct ModelViewer: View {
     static let fieldOfView: Float = 40
 
     @MainActor
-    private static func makeCamera() -> Entity {
+    fileprivate static func makeCamera() -> Entity {
         let camera = PerspectiveCamera()
         camera.camera.fieldOfViewInDegrees = fieldOfView
         let distance = fitRadius / sin(fieldOfView / 2 * .pi / 180) * 1.3
@@ -95,10 +82,49 @@ struct ModelViewer: View {
     }
 
     @MainActor
-    private static func makeKeyLight() -> Entity {
+    fileprivate static func makeKeyLight() -> Entity {
         let light = DirectionalLight()
         light.light.intensity = 600
         light.look(at: .zero, from: [0.6, 1.2, 0.9], relativeTo: nil)
         return light
+    }
+}
+
+/// Draws the viewer's stage with `ARView` in non-AR mode.
+///
+/// Not `RealityView`. Once the app has shown a RealityView, every AR view opened after it
+/// draws black where the camera feed should be, even after the RealityView is gone.
+private struct StageView: UIViewRepresentable {
+    let model: Entity?
+    let showsDimensions: Bool
+    let turntable: Turntable
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> ARView {
+        let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        view.environment.background = .color(UIColor(Theme.Palette.stage))
+        // Camera effects are for AR; on a product stage they only soften the model.
+        view.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField, .disableCameraGrain])
+        let root = AnchorEntity(world: .zero)
+        let stage = Entity()
+        root.addChild(stage)
+        root.addChild(ModelViewer.makeCamera())
+        root.addChild(ModelViewer.makeKeyLight())
+        view.scene.addAnchor(root)
+        context.coordinator.stage = stage
+        return view
+    }
+
+    func updateUIView(_ view: ARView, context: Context) {
+        guard let stage = context.coordinator.stage else { return }
+        ModelViewer.show(model, on: stage)
+        stage.findEntity(named: DimensionGuideEntity.name)?.isEnabled = showsDimensions
+        stage.orientation = turntable.orientation
+        stage.scale = SIMD3(repeating: turntable.zoom)
+    }
+
+    final class Coordinator {
+        var stage: Entity?
     }
 }

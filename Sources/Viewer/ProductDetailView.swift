@@ -67,9 +67,8 @@ struct ProductDetailView: View {
     private func stage(topInset: CGFloat) -> some View {
         ZStack {
             Theme.Palette.stage
-            // A RealityView left alive under the AR cover stops the AR view from drawing the
-            // camera feed: the room renders black behind the product. So the viewer leaves
-            // while AR is open and the poster holds its place.
+            // Only one renderer runs at a time: the viewer leaves while AR is open and the
+            // poster holds its place.
             if !showsAR {
                 ModelViewer(model: loader.model, showsDimensions: showsDimensions && loader.loadedTier == .full)
             }

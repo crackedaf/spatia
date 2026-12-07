@@ -66,14 +66,15 @@ unlocking, the badge shows the current scale, and re-locking snaps back to 100%,
 scaled product is never mistaken for its real size. The Quick Look fallback sets
 `allowsContentScaling = false` for the same reason.
 
-**AR draws on ARView, and the viewer steps aside.** A RealityView left alive under the AR
-cover stops the AR view from drawing the camera feed, so the room renders black behind the
-product. The product page drops its viewer while AR is open and shows the poster in its
-place. AR uses `ARView` with its own `ARWorldTrackingConfiguration`. That configuration
-sets the camera feed as the background and turns on environment texturing, the LiDAR scene
-mesh, and people occlusion where the device supports them. It also reports tracking state
-and interruptions, which `ARTrackingStatus` turns into guidance. RealityView on iOS
-exposes none of these.
+**No RealityView, so AR can show the camera.** Once the app has shown a RealityView,
+every AR view opened after it draws black where the camera feed should be, even after the
+RealityView is gone. This was confirmed on an iPhone 16 Pro Max running iOS 27.2.1. So
+the viewer draws with `ARView` in non-AR mode, and the product page drops it while AR is
+open so only one renderer runs at a time. AR uses `ARView` with its own
+`ARWorldTrackingConfiguration`. That configuration sets the camera feed as the background
+and turns on environment texturing, the LiDAR scene mesh, and people occlusion where the
+device supports them. It also reports tracking state and interruptions, which
+`ARTrackingStatus` turns into guidance. RealityView on iOS exposes none of these.
 
 **Where files live.** Demo assets can be rebuilt, so they live in Caches. Seller listings
 can't, so they live in Application Support. `AssetBaker.forModel` routes by model ID.
