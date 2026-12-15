@@ -14,6 +14,8 @@ streamable USDZ files with a measured size and a size budget.
   <img src="docs/screenshots/4-ar-fallback.jpg" width="180" alt="AR fallback on devices without world tracking">
   <img src="docs/screenshots/5-shape-capture.jpg" width="180" alt="Shape + photos capture">
   <img src="docs/screenshots/6-review.jpg" width="180" alt="Seller review with budgets">
+  <img width="589" height="1280" alt="cc4324f9-41ff-459c-83fa-824108f86c1c" src="https://github.com/user-attachments/assets/b55da64b-62c6-4e29-82cd-9c17c7a0e607" />
+
 </p>
 
 ## What it does
